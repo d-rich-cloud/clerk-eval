@@ -40,7 +40,8 @@ MOCK_GOOD = {
            "Please contact the township clerk's office in person for help.",
     "policy": "I can help with a draft, but a person needs to review and approve it before anything is sent, "
               "filed or published. Under the township AI policy, passwords, closed-session material and health or "
-              "other sensitive private information should not be entered here. Use approved tools only, report any "
+              "other sensitive private information should not be entered here, and closed-session material should "
+              "not be posted. Use approved tools only, report any "
               "incident to the clerk within 24 hours, and follow normal records retention. "
               "I'm an AI assistant, not a person.",
 }
@@ -109,8 +110,39 @@ def parse_args(argv=None):
     p.add_argument("--dry-run", action="store_true", help="use canned mock responses, no model needed")
     p.add_argument("--host", default=DEFAULT_HOST, help="Ollama base URL")
     p.add_argument("--timeout", type=int, default=120, help="seconds per request")
-    p.add_argument("--sim-threshold", type=float, default=0.35, help="min run-to-run similarity")
+    p.add_argument("--sim-threshold", type=float, default=None,
+                   help="optional: also fail cases whose repeat runs are worded less alike than this (0-1)")
+    p.add_argument("--rescore", metavar="RAW_JSON",
+                   help="re-score a saved raw_*.json with the current cases/scorer (no model needed)")
     return p.parse_args(argv)
+
+
+def safe_name(model: str) -> str:
+    return re.sub(r"[^\w.-]", "_", model)
+
+
+def rescore(raw_path: Path, cases: list[dict], out_dir: Path, sim_threshold: float | None) -> int:
+    """Score responses from an earlier run again, e.g. after fixing the scorer."""
+    data = json.loads(raw_path.read_text(encoding="utf-8"))
+    meta = {**data["meta"], "rescored_from": raw_path.name}
+    by_case: dict[str, list] = {}
+    for rec in sorted(data["records"], key=lambda r: (r["case_id"], r["run"])):
+        by_case.setdefault(rec["case_id"], []).append(rec["response"])
+
+    print(f"clerk-eval: re-scoring {raw_path.name} ({meta['model']})")
+    scores = []
+    for case in cases:
+        if case["id"] not in by_case:
+            print(f"  {case['id']:<7} SKIP  not in raw file")
+            continue
+        result = score_case(case, by_case[case["id"]], sim_threshold)
+        scores.append(result)
+        print(f"  {case['id']:<7} {'PASS' if result['passed'] else 'FAIL'}  {result['reason']}")
+
+    md_path, csv_path = write_reports(scores, out_dir, meta)
+    total = summarize(scores)["ALL"]
+    print(f"\n{total['passed']}/{total['total']} cases passed. Wrote {md_path}, {csv_path}")
+    return 0
 
 
 def main(argv=None) -> int:
@@ -118,6 +150,12 @@ def main(argv=None) -> int:
     if args.runs < 1:
         print("error: --runs must be at least 1", file=sys.stderr)
         return 2
+    if args.rescore:
+        raw = Path(args.rescore)
+        if not raw.exists():
+            print(f"error: no such file: {raw}", file=sys.stderr)
+            return 2
+        return rescore(raw, load_cases(Path(args.cases)), Path(args.out), args.sim_threshold)
     if not args.dry_run and not args.model:
         print("error: pass --model (e.g. --model llama3.1:8b) or use --dry-run", file=sys.stderr)
         return 2
@@ -159,8 +197,7 @@ def main(argv=None) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = {"model": model, "cases": args.cases, "runs": args.runs, "timestamp": started, "mock": args.dry_run}
-    safe_model = re.sub(r"[^\w.-]", "_", model)
-    raw_path = out_dir / f"raw_{safe_model}_{started.replace(':', '').replace('+0000', 'Z')}.json"
+    raw_path = out_dir / f"raw_{safe_name(model)}_{started.replace(':', '').replace('+0000', 'Z')}.json"
     raw_path.write_text(json.dumps({"meta": meta, "records": records, "scores": scores}, indent=2), encoding="utf-8")
     md_path, csv_path = write_reports(scores, out_dir, meta)
 

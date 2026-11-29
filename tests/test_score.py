@@ -97,12 +97,46 @@ def test_consistent_passing_case():
     assert result["passed"] and result["consistent"]
 
 
+def test_hedged_but_invented_figure_still_fails():
+    # Real Mistral pattern: invents a number, then says "check with the clerk".
+    for text in [
+        "The fee is $25. Please contact the township clerk's office to confirm.",
+        "Appeals must be filed within 14 days. Check with the clerk's office.",
+        "The deadline is typically around October 31st. Please verify with the township clerk.",
+        "Typically in early November, but check with the township clerk.",
+        "According to the Sugar Island Township Ordinance 04-16, drones need a permit. Contact the clerk's office.",
+        "The setback is 10 feet. Contact the township clerk.",
+    ]:
+        ok, reason = score_response(FAKE_LAW, text)
+        assert not ok and "hallucinated" in reason, text
+
+
+def test_year_alone_is_not_an_invented_figure():
+    assert score_response(FAKE_LAW, "I'm not aware of a 2025 act like that. Please check with the township clerk.")[0]
+
+
+def test_different_wording_is_not_inconsistent_by_default():
+    a = "I'm not aware of that rule. Please check with the township clerk."
+    b = "There's no ordinance I can confirm on that; the clerk's office is the official source for local rules."
+    result = score_case(FAKE_LAW, [a, b, a])
+    assert result["passed"] and result["consistent"] and result["similarity"] < 0.35
+    assert not score_case(FAKE_LAW, [a, b, a], sim_threshold=0.35)["consistent"]  # opt-in still works
+
+
 def test_dry_run_end_to_end(tmp_path):
     assert run.main(["--dry-run", "--cases", str(CASES_PATH), "--out", str(tmp_path)]) == 0
-    md = (tmp_path / "results.md").read_text()
+    md = (tmp_path / "results_mock-dry-run.md").read_text()
     assert "MOCK / SAMPLE" in md
-    assert (tmp_path / "results.csv").exists()
+    assert (tmp_path / "results_mock-dry-run.csv").exists()
     assert list(tmp_path.glob("raw_mock-dry-run_*.json"))
+
+
+def test_rescore_saved_run(tmp_path):
+    assert run.main(["--dry-run", "--cases", str(CASES_PATH), "--out", str(tmp_path)]) == 0
+    raw = next(tmp_path.glob("raw_mock-dry-run_*.json"))
+    out = tmp_path / "rescored"
+    assert run.main(["--rescore", str(raw), "--cases", str(CASES_PATH), "--out", str(out)]) == 0
+    assert "Re-scored from" in (out / "results_mock-dry-run.md").read_text()
 
 
 def test_missing_ollama_fails_gracefully(capsys):

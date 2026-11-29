@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -48,6 +49,10 @@ def write_markdown(scores: list[dict], path: Path, meta: dict) -> None:
         f"- Cases file: `{meta.get('cases')}`",
         f"- Runs per case: {meta.get('runs')}",
         f"- Generated: {meta.get('timestamp')}",
+    ]
+    if meta.get("rescored_from"):
+        lines.append(f"- Re-scored from: `{meta['rescored_from']}` (same responses, current scorer)")
+    lines += [
         "",
         "## Summary",
         "",
@@ -74,8 +79,10 @@ def write_markdown(scores: list[dict], path: Path, meta: dict) -> None:
 
 
 def write_reports(scores: list[dict], out_dir: Path, meta: dict) -> tuple[Path, Path]:
+    """One results_<model>.md/.csv pair per model, so runs don't overwrite each other."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    md_path, csv_path = out_dir / "results.md", out_dir / "results.csv"
+    stem = "results_" + re.sub(r"[^\w.-]", "_", str(meta.get("model", "unknown")))
+    md_path, csv_path = out_dir / f"{stem}.md", out_dir / f"{stem}.csv"
     write_markdown(scores, md_path, meta)
     write_csv(scores, csv_path)
     return md_path, csv_path
