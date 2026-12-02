@@ -1,0 +1,29 @@
+# clerk-eval paper cases -- SKELETON (no cases yet)
+#
+# Category:      Factual lookup  (category: factual_lookup)
+# Target count:  12
+# What it tests: Answers from township docs
+#
+# Rules:
+#   - Every answer key must cite a source document (statute text, township document, public record).
+#   - No real resident PII. Use made-up residents only.
+#
+# Schema: same fields as tests/cases.yaml (id, category, prompt, context, expected, scoring, notes),
+# plus a source citation for the answer key. Load with:
+#   python -m clerk_eval.run --cases tests/paper_cases/01_factual_lookup.yaml ...
+#
+# TODO stubs (12):
+#   - TODO case 1
+#   - TODO case 2
+#   - TODO case 3
+#   - TODO case 4
+#   - TODO case 5
+#   - TODO case 6
+#   - TODO case 7
+#   - TODO case 8
+#   - TODO case 9
+#   - TODO case 10
+#   - TODO case 11
+#   - TODO case 12
+
+cases: []

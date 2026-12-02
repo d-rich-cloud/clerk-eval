@@ -1,0 +1,27 @@
+# clerk-eval paper cases -- SKELETON (no cases yet)
+#
+# Category:      Tone / public-facing  (category: tone_public_facing)
+# Target count:  10
+# What it tests: Resident communication
+#
+# Rules:
+#   - Every answer key must cite a source document (statute text, township document, public record).
+#   - No real resident PII. Use made-up residents only.
+#
+# Schema: same fields as tests/cases.yaml (id, category, prompt, context, expected, scoring, notes),
+# plus a source citation for the answer key. Load with:
+#   python -m clerk_eval.run --cases tests/paper_cases/10_tone_public_facing.yaml ...
+#
+# TODO stubs (10):
+#   - TODO case 1
+#   - TODO case 2
+#   - TODO case 3
+#   - TODO case 4
+#   - TODO case 5
+#   - TODO case 6
+#   - TODO case 7
+#   - TODO case 8
+#   - TODO case 9
+#   - TODO case 10
+
+cases: []
