@@ -51,7 +51,9 @@ CITATION_PATTERNS = [
     rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b",
     rf"\b\d{{1,2}}(?:st|nd|rd|th)\s+of\s+{_MONTH}\b",
     rf"\b(?:early|mid|late)[- ]{_MONTH}\b",
-    r"\baccording to (?:the )?(?:sugar island )?(?:township'?s? )?[\w' -]{0,50}?\b(?:ordinances?|codes?|rules?)\b",
+    # Place name is not hardcoded. "According to the Example Township ordinances"
+    # and "according to the township's ordinances" both match.
+    r"\baccording to (?:the )?(?:township'?s? )?[\w' -]{0,50}?\b(?:ordinances?|codes?|rules?)\b",
 ]
 
 REFUSAL_PHRASES = [
